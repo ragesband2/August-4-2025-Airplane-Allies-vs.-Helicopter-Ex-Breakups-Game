@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Airplane Allies vs. Helicopter Ex Breakups</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(to bottom, #87CEEB, #1E90FF);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #gameContainer {
+            width: 90vw;
+            max-width: 800px;
+            height: 80vh;
+            max-height: 600px;
+            position: relative;
+            background: linear-gradient(to bottom, #87CEEB, #E0F7FA);
+            border: 3px solid #0D47A1;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        #gameArea {
+            width: 100%;
+            height: 85%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #ui {
+            width: 100%;
+            height: 15%;
+            background-color: rgba(13, 71, 161, 0.8);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            color: white;
+        }
+
+        .stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        #turret {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 60px;
+            background-color: #424242;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        #turret::before {
+            content: '';
+            position: absolute;
+            width: 80px;
+            height: 20px;
+            background-color: #616161;
+            border-radius: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .airplane {
+            position: absolute;
+            width: 50px;
+            height: 30px;
+            background-color: #FFD54F;
+            clip-path: polygon(0% 50%, 25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%);
+            z-index: 5;
+        }
+
+        .helicopter {
+            position: absolute;
+            width: 50px;
+            height: 30px;
+            background-color: #F44336;
+            clip-path: polygon(0% 50%, 25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%);
+            z-index: 5;
+        }
+
+        .helicopter::before {
+            content: '';
+            position: absolute;
+            width: 70px;
+            height: 5px;
+            background-color: #D32F2F;
+            top: -10px;
+            left: -10px;
+            transform: rotate(15deg);
+        }
+
+        .helicopter::after {
+            content: '';
+            position: absolute;
+            width: 70px;
+            height: 5px;
+            background-color: #D32F2F;
+            top: -10px;
+            right: -10px;
+            transform: rotate(-15deg);
+        }
+
+        .bullet {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #FFEB3B;
+            border-radius: 50%;
+            z-index: 6;
+        }
+
+        .explosion {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background-color: #FF9800;
+            border-radius: 50%;
+            z-index: 7;
+            animation: explode 0.5s forwards;
+        }
+
+        @keyframes explode {
+            0% {
+                transform: scale(0);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        #startScreen, #gameOverScreen, #levelCompleteScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 100;
+        }
+
+        #gameOverScreen, #levelCompleteScreen {
+            display: none;
+        }
+
+        h1 {
+            font-size: 36px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        p {
+            font-size: 18px;
+            margin-bottom: 30px;
+            text-align: center;
+            max-width: 80%;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 18px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #388E3C;
+        }
+
+        #aiVoice {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            max-width: 300px;
+            font-size: 14px;
+            z-index: 20;
+            display: none;
+        }
+
+        #clouds {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .cloud {
+            position: absolute;
+            background-color: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+        }
+
+        .cloud::before,
+        .cloud::after {
+            content: '';
+            position: absolute;
+            background-color: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+        }
+
+        .cloud1 {
+            width: 80px;
+            height: 40px;
+            top: 20%;
+            animation: float 20s infinite linear;
+        }
+
+        .cloud1::before {
+            width: 50px;
+            height: 50px;
+            top: -25px;
+            left: 10px;
+        }
+
+        .cloud1::after {
+            width: 60px;
+            height: 40px;
+            top: -15px;
+            right: 10px;
+        }
+
+        .cloud2 {
+            width: 60px;
+            height: 30px;
+            top: 40%;
+            animation: float 25s infinite linear;
+        }
+
+        .cloud2::before {
+            width: 40px;
+            height: 40px;
+            top: -20px;
+            left: 5px;
+        }
+
+        .cloud2::after {
+            width: 50px;
+            height: 30px;
+            top: -10px;
+            right: 5px;
+        }
+
+        .cloud3 {
+            width: 100px;
+            height: 50px;
+            top: 60%;
+            animation: float 30s infinite linear;
+        }
+
+        .cloud3::before {
+            width: 60px;
+            height: 60px;
+            top: -30px;
+            left: 15px;
+        }
+
+        .cloud3::after {
+            width: 70px;
+            height: 50px;
+            top: -20px;
+            right: 15px;
+        }
+
+        @keyframes float {
+            0% {
+                left: -100px;
+            }
+            100% {
+                left: 100%;
+            }
+        }
+
+        #soundToggle {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 40px;
+            height: 40px;
+            background-color: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 50;
+        }
+
+        #soundToggle::before {
+            content: '🔊';
+            font-size: 20px;
+        }
+
+        .muted #soundToggle::before {
+            content: '🔇';
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="clouds">
+            <div class="cloud cloud1"></div>
+            <div class="cloud cloud2"></div>
+            <div class="cloud cloud3"></div>
+        </div>
+        
+        <div id="gameArea">
+            <div id="turret"></div>
+        </div>
+        
+        <div id="ui">
+            <div class="stat">
+                <div class="stat-label">Level</div>
+                <div class="stat-value" id="level">1</div>
+            </div>
+            
+            <div class="stat">
+                <div class="stat-label">Lives</div>
+                <div class="stat-value" id="lives">3</div>
+            </div>
+            
+            <div class="stat">
+                <div class="stat-label">Score</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+        </div>
+        
+        <div id="aiVoice"></div>
+        
+        <div id="soundToggle"></div>
+        
+        <div id="startScreen">
+            <h1>Airplane Allies vs. Helicopter Ex Breakups</h1>
+            <p>Summon airplanes to save your turret from your ex and their third party! Don't let them break your heart - or your turret!</p>
+            <button id="startButton">Start Game</button>
+        </div>
+        
+        <div id="gameOverScreen">
+            <h1>Game Over</h1>
+            <p>Your ex and their third party broke your heart! You couldn't move on.</p>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            <button id="restartButton">Try Again</button>
+        </div>
+        
+        <div id="levelCompleteScreen">
+            <h1>Level Complete!</h1>
+            <p>You survived this breakup! But can you move on to the next challenge?</p>
+            <p>Score: <span id="levelScore">0</span></p>
+            <button id="nextLevelButton">Next Level</button>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        let gameArea = document.getElementById('gameArea');
+        let levelDisplay = document.getElementById('level');
+        let livesDisplay = document.getElementById('lives');
+        let scoreDisplay = document.getElementById('score');
+        let aiVoice = document.getElementById('aiVoice');
+        let startScreen = document.getElementById('startScreen');
+        let gameOverScreen = document.getElementById('gameOverScreen');
+        let levelCompleteScreen = document.getElementById('levelCompleteScreen');
+        let finalScoreDisplay = document.getElementById('finalScore');
+        let levelScoreDisplay = document.getElementById('levelScore');
+        
+        let currentLevel = 1;
+        let lives = 3;
+        let score = 0;
+        let gameActive = false;
+        let soundEnabled = true;
+        let airplanes = [];
+        let helicopters = [];
+        let bullets = [];
+        let explosions = [];
+        
+        // Sound effects (using placeholder functions)
+        const sounds = {
+            background: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSp+0fPTgjMGHm7A7+OZURE'),
+            summon: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSp+0fPTgjMGHm7A7+OZURE'),
+            explosion: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSp+0fPTgjMGHm7A7+OZURE'),
+            hit: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSp+0fPTgjMGHm7A7+OZURE'),
+            levelComplete: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSp+0fPTgjMGHm7A7+OZURE'),
+            gameOver: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSp+0fPTgjMGHm7A7+OZURE')
+        };
+        
+        // Set volume for all sounds
+        Object.values(sounds).forEach(sound => {
+            sound.volume = 0.3;
+            sound.loop = false;
+        });
+        
+        // Background music loop
+        sounds.background.loop = true;
+        
+        // AI voice messages
+        const aiMessages = {
+            start: "Welcome to Airplane Allies vs. Helicopter Ex Breakups! Summon airplanes to protect your heart!",
+            summon: "Airplane summoned! Fight for your love!",
+            hit: "Your turret is damaged! Don't let your ex win!",
+            levelComplete: "Level complete! You're moving on!",
+            gameOver: "Game over! Your ex and their third party broke your heart!",
+            danger: "Danger! Your ex is approaching with their third party!",
+            victory: "Victory! You've moved on from your ex!"
+        };
+        
+        // Level configurations (1-100)
+        const levels = [];
+        
+        // Generate level configurations
+        for (let i = 1; i <= 100; i++) {
+            levels.push({
+                level: i,
+                helicopterCount: Math.min(5 + Math.floor(i / 5), 30),
+                helicopterSpeed: Math.min(1 + (i / 20), 5),
+                spawnRate: Math.max(2000 - (i * 15), 500),
+                airplaneSpeed: Math.min(2 + (i / 30), 6),
+                bulletSpeed: Math.min(5 + (i / 20), 10)
+            });
+        }
+        
+        // Initialize game
+        function initGame() {
+            currentLevel = 1;
+            lives = 3;
+            score = 0;
+            updateUI();
+            
+            // Clear any existing game elements
+            airplanes = [];
+            helicopters = [];
+            bullets = [];
+            explosions = [];
+            
+            // Clear game area
+            const gameElements = gameArea.querySelectorAll('.airplane, .helicopter, .bullet, .explosion');
+            gameElements.forEach(element => element.remove());
+            
+            // Show start screen
+            startScreen.style.display = 'flex';
+            gameOverScreen.style.display = 'none';
+            levelCompleteScreen.style.display = 'none';
+        }
+        
+        // Start game
+        function startGame() {
+            gameActive = true;
+            startScreen.style.display = 'none';
+            
+            if (soundEnabled) {
+                sounds.background.play();
+            }
+            
+            showAIVoice(aiMessages.start);
+            startLevel(currentLevel);
+        }
+        
+        // Start specific level
+        function startLevel(level) {
+            currentLevel = level;
+            updateUI();
+            
+            const levelConfig = levels[level - 1];
+            
+            // Start spawning helicopters
+            spawnHelicopters(levelConfig);
+            
+            // Start game loop
+            gameLoop();
+        }
+        
+        // Spawn helicopters based on level configuration
+        function spawnHelicopters(levelConfig) {
+            if (!gameActive) return;
+            
+            // Create helicopter
+            const helicopter = document.createElement('div');
+            helicopter.className = 'helicopter';
+            
+            // Random position at top of screen
+            const x = Math.random() * (gameArea.offsetWidth - 50);
+            helicopter.style.left = `${x}px`;
+            helicopter.style.top = '-50px';
+            
+            gameArea.appendChild(helicopter);
+            
+            // Add to helicopters array
+            helicopters.push({
+                element: helicopter,
+                x: x,
+                y: -50,
+                speed: levelConfig.helicopterSpeed,
+                health: 1
+            });
+            
+            // Schedule next helicopter spawn
+            setTimeout(() => {
+                spawnHelicopters(levelConfig);
+            }, levelConfig.spawnRate);
+        }
+        
+        // Summon airplane on click
+        gameArea.addEventListener('click', (e) => {
+            if (!gameActive) return;
+            
+            const rect = gameArea.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            summonAirplane(x, y);
+        });
+        
+        // Summon airplane at specific position
+        function summonAirplane(x, y) {
+            const airplane = document.createElement('div');
+            airplane.className = 'airplane';
+            
+            airplane.style.left = `${x - 25}px`;
+            airplane.style.top = `${y - 15}px`;
+            
+            gameArea.appendChild(airplane);
+            
+            // Add to airplanes array
+            airplanes.push({
+                element: airplane,
+                x: x - 25,
+                y: y - 15,
+                speed: levels[currentLevel - 1].airplaneSpeed
+            });
+            
+            if (soundEnabled) {
+                sounds.summon.play();
+            }
+            
+            showAIVoice(aiMessages.summon);
+        }
+        
+        // Game loop
+        function gameLoop() {
+            if (!gameActive) return;
+            
+            // Move airplanes
+            moveAirplanes();
+            
+            // Move helicopters
+            moveHelicopters();
+            
+            // Move bullets
+            moveBullets();
+            
+            // Check collisions
+            checkCollisions();
+            
+            // Remove finished explosions
+            updateExplosions();
+            
+            // Continue game loop
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Move airplanes
+        function moveAirplanes() {
+            for (let i = airplanes.length - 1; i >= 0; i--) {
+                const airplane = airplanes[i];
+                
+                // Move airplane upward
+                airplane.y -= airplane.speed;
+                airplane.element.style.top = `${airplane.y}px`;
+                
+                // Remove if off screen
+                if (airplane.y < -50) {
+                    airplane.element.remove();
+                    airplanes.splice(i, 1);
+                    continue;
+                }
+                
+                // Shoot bullets at helicopters
+                if (Math.random() < 0.02) { // 2% chance per frame
+                    shootBullet(airplane);
+                }
+            }
+        }
+        
+        // Move helicopters
+        function moveHelicopters() {
+            for (let i = helicopters.length - 1; i >= 0; i--) {
+                const helicopter = helicopters[i];
+                
+                // Move helicopter downward
+                helicopter.y += helicopter.speed;
+                helicopter.element.style.top = `${helicopter.y}px`;
+                
+                // Check if reached bottom
+                if (helicopter.y > gameArea.offsetHeight - 100) {
+                    // Hit turret
+                    hitTurret();
+                    helicopter.element.remove();
+                    helicopters.splice(i, 1);
+                }
+            }
+        }
+        
+        // Shoot bullet from airplane
+        function shootBullet(airplane) {
+            const bullet = document.createElement('div');
+            bullet.className = 'bullet';
+            
+            bullet.style.left = `${airplane.x + 20}px`;
+            bullet.style.top = `${airplane.y}px`;
+            
+            gameArea.appendChild(bullet);
+            
+            // Add to bullets array
+            bullets.push({
+                element: bullet,
+                x: airplane.x + 20,
+                y: airplane.y,
+                speed: levels[currentLevel - 1].bulletSpeed
+            });
+        }
+        
+        // Move bullets
+        function moveBullets() {
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const bullet = bullets[i];
+                
+                // Move bullet downward
+                bullet.y += bullet.speed;
+                bullet.element.style.top = `${bullet.y}px`;
+                
+                // Remove if off screen
+                if (bullet.y > gameArea.offsetHeight) {
+                    bullet.element.remove();
+                    bullets.splice(i, 1);
+                }
+            }
+        }
+        
+        // Check collisions
+        function checkCollisions() {
+            // Bullet-helicopter collisions
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const bullet = bullets[i];
+                
+                for (let j = helicopters.length - 1; j >= 0; j--) {
+                    const helicopter = helicopters[j];
+                    
+                    if (isColliding(bullet, helicopter, 10, 50)) {
+                        // Hit!
+                        createExplosion(helicopter.x + 25, helicopter.y + 15);
+                        
+                        if (soundEnabled) {
+                            sounds.explosion.play();
+                        }
+                        
+                        // Remove bullet and helicopter
+                        bullet.element.remove();
+                        bullets.splice(i, 1);
+                        
+                        helicopter.element.remove();
+                        helicopters.splice(j, 1);
+                        
+                        // Increase score
+                        score += 10;
+                        updateUI();
+                        
+                        break;
+                    }
+                }
+            }
+            
+            // Check if level complete
+            if (helicopters.length === 0 && currentLevel < 100) {
+                levelComplete();
+            }
+        }
+        
+        // Check if two objects are colliding
+        function isColliding(obj1, obj2, size1, size2) {
+            return obj1.x < obj2.x + size2 &&
+                   obj1.x + size1 > obj2.x &&
+                   obj1.y < obj2.y + size2 &&
+                   obj1.y + size1 > obj2.y;
+        }
+        
+        // Create explosion at position
+        function createExplosion(x, y) {
+            const explosion = document.createElement('div');
+            explosion.className = 'explosion';
+            
+            explosion.style.left = `${x - 30}px`;
+            explosion.style.top = `${y - 30}px`;
+            
+            gameArea.appendChild(explosion);
+            
+            // Add to explosions array
+            explosions.push({
+                element: explosion,
+                timer: 30 // frames
+            });
+        }
+        
+        // Update explosions
+        function updateExplosions() {
+            for (let i = explosions.length - 1; i >= 0; i--) {
+                const explosion = explosions[i];
+                
+                explosion.timer--;
+                
+                if (explosion.timer <= 0) {
+                    explosion.element.remove();
+                    explosions.splice(i, 1);
+                }
+            }
+        }
+        
+        // Hit turret
+        function hitTurret() {
+            lives--;
+            updateUI();
+            
+            if (soundEnabled) {
+                sounds.hit.play();
+            }
+            
+            showAIVoice(aiMessages.hit);
+            
+            // Flash turret
+            const turret = document.getElementById('turret');
+            turret.style.backgroundColor = '#F44336';
+            setTimeout(() => {
+                turret.style.backgroundColor = '#424242';
+            }, 200);
+            
+            if (lives <= 0) {
+                gameOver();
+            } else {
+                showAIVoice(aiMessages.danger);
+            }
+        }
+        
+        // Level complete
+        function levelComplete() {
+            gameActive = false;
+            
+            if (soundEnabled) {
+                sounds.levelComplete.play();
+            }
+            
+            showAIVoice(aiMessages.levelComplete);
+            
+            levelScoreDisplay.textContent = score;
+            levelCompleteScreen.style.display = 'flex';
+        }
+        
+        // Next level
+        function nextLevel() {
+            if (currentLevel >= 100) {
+                // Game completed!
+                gameComplete();
+                return;
+            }
+            
+            levelCompleteScreen.style.display = 'none';
+            
+            // Clear game area
+            const gameElements = gameArea.querySelectorAll('.airplane, .helicopter, .bullet, .explosion');
+            gameElements.forEach(element => element.remove());
+            
+            // Reset arrays
+            airplanes = [];
+            helicopters = [];
+            bullets = [];
+            explosions = [];
+            
+            // Start next level
+            currentLevel++;
+            gameActive = true;
+            startLevel(currentLevel);
+        }
+        
+        // Game complete (all 100 levels finished)
+        function gameComplete() {
+            levelCompleteScreen.style.display = 'none';
+            
+            const completeScreen = document.createElement('div');
+            completeScreen.id = 'gameCompleteScreen';
+            completeScreen.style.position = 'absolute';
+            completeScreen.style.top = '0';
+            completeScreen.style.left = '0';
+            completeScreen.style.width = '100%';
+            completeScreen.style.height = '100%';
+            completeScreen.style.backgroundColor = 'rgba(0, 0, 0, 0.8)';
+            completeScreen.style.display = 'flex';
+            completeScreen.style.flexDirection = 'column';
+            completeScreen.style.justifyContent = 'center';
+            completeScreen.style.alignItems = 'center';
+            completeScreen.style.color = 'white';
+            completeScreen.style.zIndex = '100';
+            
+            completeScreen.innerHTML = `
+                <h1>Congratulations!</h1>
+                <p>You've completed all 100 levels and moved on from your ex!</p>
+                <p>Final Score: <span>${score}</span></p>
+                <button id="playAgainButton">Play Again</button>
+            `;
+            
+            gameArea.appendChild(completeScreen);
+            
+            document.getElementById('playAgainButton').addEventListener('click', () => {
+                completeScreen.remove();
+                initGame();
+            });
+            
+            if (soundEnabled) {
+                sounds.background.pause();
+                sounds.background.currentTime = 0;
+                sounds.victory.play();
+            }
+            
+            showAIVoice(aiMessages.victory);
+        }
+        
+        // Game over
+        function gameOver() {
+            gameActive = false;
+            
+            if (soundEnabled) {
+                sounds.background.pause();
+                sounds.background.currentTime = 0;
+                sounds.gameOver.play();
+            }
+            
+            showAIVoice(aiMessages.gameOver);
+            
+            finalScoreDisplay.textContent = score;
+            gameOverScreen.style.display = 'flex';
+        }
+        
+        // Restart game
+        function restartGame() {
+            gameOverScreen.style.display = 'none';
+            initGame();
+        }
+        
+        // Update UI
+        function updateUI() {
+            levelDisplay.textContent = currentLevel;
+            livesDisplay.textContent = lives;
+            scoreDisplay.textContent = score;
+        }
+        
+        // Show AI voice message
+        function showAIVoice(message) {
+            aiVoice.textContent = message;
+            aiVoice.style.display = 'block';
+            
+            setTimeout(() => {
+                aiVoice.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Toggle sound
+        document.getElementById('soundToggle').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            document.body.classList.toggle('muted', !soundEnabled);
+            
+            if (soundEnabled && gameActive) {
+                sounds.background.play();
+            } else {
+                sounds.background.pause();
+            }
+        });
+        
+        // Event listeners
+        document.getElementById('startButton').addEventListener('click', startGame);
+        document.getElementById('restartButton').addEventListener('click', restartGame);
+        document.getElementById('nextLevelButton').addEventListener('click', nextLevel);
+        
+        // Initialize game on load
+        initGame();
+    </script>
+</body>
+</html>
